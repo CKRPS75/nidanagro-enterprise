@@ -169,27 +169,39 @@ export const INITIAL_DISPATCH_LOGS: DispatchLogEntry[] = [
     id: 'log1',
     timestamp: '24 Nov 2026',
     plotName: 'Plot #01 — Nashik',
+    cropId: 'grapes',
     cropName: 'Grapes',
     diseaseName: 'Downy Mildew',
+    riskScore: 84,
+    channel: 'WhatsApp',
     leadTime: '54 hrs',
-    estimatedSavedInr: 4200
+    estimatedSavedInr: 4200,
+    feedback: { status: 'pending', verifiedAt: null, note: '' }
   },
   {
     id: 'log2',
     timestamp: '19 Nov 2026',
     plotName: 'Plot #02 — Junnar',
+    cropId: 'tomato',
     cropName: 'Tomato',
     diseaseName: 'Late Blight',
+    riskScore: 79,
+    channel: 'WhatsApp',
     leadTime: '62 hrs',
-    estimatedSavedInr: 3800
+    estimatedSavedInr: 3800,
+    feedback: { status: 'pending', verifiedAt: null, note: '' }
   },
   {
     id: 'log3',
     timestamp: '12 Nov 2026',
     plotName: 'Plot #03 — Rahuri',
+    cropId: 'pomegranate',
     cropName: 'Pomegranate',
     diseaseName: 'Bacterial Blight',
+    riskScore: 74,
+    channel: 'SMS',
     leadTime: '48 hrs',
-    estimatedSavedInr: 4500
+    estimatedSavedInr: 4500,
+    feedback: { status: 'pending', verifiedAt: null, note: '' }
   }
 ];

@@ -1,23 +1,53 @@
-import React from 'react';
-import { DiseaseThresholdRule, TelemetryReading } from '../../types/agronomy';
-import { generate72HourTrajectory } from '../../utils/riskEngine';
+import React, { useState } from 'react';
+import { DiseaseThresholdRule, Language, TelemetryReading } from '../../types/agronomy';
+import { evaluatePathogenRisk } from '../../utils/riskEngine';
+import {
+  BestSprayWindow,
+  EvaluatedSprayHour,
+  formatSprayWindowSummary,
+  getSprayStatusMeta
+} from '../../utils/sprayWindow';
 
 interface ForecasterViewProps {
   primaryRule: DiseaseThresholdRule;
   telemetry: TelemetryReading;
+  hourlyForecast: EvaluatedSprayHour[];
+  bestSprayWindow: BestSprayWindow | null;
+  isLiveForecast: boolean;
+  plotName: string;
+  lang: Language;
 }
 
 export const ForecasterView: React.FC<ForecasterViewProps> = ({
   primaryRule,
-  telemetry
+  hourlyForecast,
+  bestSprayWindow,
+  isLiveForecast,
+  plotName,
+  lang
 }) => {
-  const points = generate72HourTrajectory(primaryRule, telemetry);
-  const peakScore = Math.max(...points.map((p) => p.score));
+  const [showAllHours, setShowAllHours] = useState(false);
+
+  const points = hourlyForecast.map((h) => {
+    const evalRes = evaluatePathogenRisk(primaryRule, {
+      temp: h.temp,
+      rh: h.rh,
+      wet: h.wetHoursEquivalent,
+      wind: h.wind
+    });
+    return {
+      ...h,
+      ...evalRes
+    };
+  });
+
+  const peakScore = points.length > 0 ? Math.max(...points.map((p) => p.score)) : 0;
 
   const width = 760;
   const height = 220;
   const pad = 36;
-  const xStep = (width - pad * 2) / (points.length - 1);
+  const denom = Math.max(1, points.length - 1);
+  const xStep = (width - pad * 2) / denom;
 
   const polyPoints = points
     .map((p, i) => {
@@ -27,25 +57,91 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
     })
     .join(' ');
 
+  const axisTicks = points.filter((p) => p.hourIndex % 12 === 0 || p.hourIndex === points.length - 1);
+
+  const bestWindowMeta = bestSprayWindow
+    ? getSprayStatusMeta(bestSprayWindow.status, lang)
+    : null;
+  const bestWindowSummary = formatSprayWindowSummary(bestSprayWindow, lang);
+
+  const bestWindowX =
+    bestSprayWindow && points.length > 1
+      ? pad + bestSprayWindow.startHourIndex * xStep
+      : null;
+  const bestWindowW =
+    bestSprayWindow && points.length > 1
+      ? Math.max(14, (bestSprayWindow.endHourIndex - bestSprayWindow.startHourIndex) * xStep)
+      : 0;
+
+  const displayedRows = showAllHours
+    ? points
+    : points.filter((p) => p.hourIndex % 3 === 0);
+
   return (
     <div className="p-6 max-w-[1280px] space-y-5">
       <div className="bg-white border border-borderline rounded-lg p-5">
-        <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
+        <div className="flex justify-between items-start flex-wrap gap-3 mb-4">
           <div>
-            <h3 className="text-base font-bold">
-              72-Hour Pathogen Spore Germination Trajectory
-            </h3>
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <h3 className="text-base font-bold">
+                {lang === 'mr'
+                  ? '७२-तास रोग प्रसार आणि फवारणी अंदाज'
+                  : '72-Hour Pathogen Spore Germination Trajectory'}
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded tabular-mono text-[11px] font-semibold border ${
+                  isLiveForecast
+                    ? 'bg-forest-soft text-forest border-forest-border'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                {isLiveForecast
+                  ? lang === 'mr'
+                    ? 'थेट ७२ तासांचा अंदाज (Open-Meteo)'
+                    : 'Live 72h Forecast (Open-Meteo)'
+                  : lang === 'mr'
+                  ? 'ऑफलाइन मोड: अंदाजित टेलीमेट्री'
+                  : 'Offline Mode: Showing Projected Telemetry'}
+              </span>
+            </div>
             <p className="text-xs text-[#526058]">
-              Projected outbreak risk index vs. canopy relative humidity ({primaryRule.en})
+              {plotName} • {lang === 'mr' ? primaryRule.mr : primaryRule.en}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded bg-red-100 text-red-800 tabular-mono text-xs font-bold">
-            Peak Outbreak Risk: {peakScore}%
+            {lang === 'mr' ? 'कमाल धोका' : 'Peak Outbreak Risk'}: {peakScore}%
           </span>
         </div>
 
+        {/* Best 3-Hour Spray Window Highlight */}
+        {bestSprayWindow && bestWindowMeta && (
+          <div
+            className={`mb-4 px-3.5 py-2.5 rounded-md border flex items-center justify-between flex-wrap gap-2 text-xs ${bestWindowMeta.bannerClass}`}
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold uppercase tabular-mono text-[11px]">
+                {lang === 'mr' ? 'पुढील सर्वोत्तम ३-तास फवारणी वेळ:' : 'Next Best 3-Hour Spray Window:'}
+              </span>
+              <span className="font-semibold">{bestWindowSummary}</span>
+            </div>
+            <span className={`px-2 py-0.5 rounded border text-[11px] font-bold ${bestWindowMeta.badgeClass}`}>
+              {bestWindowMeta.message}
+            </span>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
           <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[220px]">
+            {bestWindowX !== null && (
+              <rect
+                x={bestWindowX}
+                y={pad}
+                width={bestWindowW}
+                height={height - pad * 2}
+                fill="#134E3A"
+                fillOpacity="0.12"
+              />
+            )}
             <line
               x1={pad}
               y1={height - pad}
@@ -61,18 +157,20 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
               stroke="#E2E6DF"
               strokeDasharray="4"
             />
-            <polyline
-              fill="none"
-              stroke="#134E3A"
-              strokeWidth="2.5"
-              points={polyPoints}
-            />
-            {points.map((p, i) => {
-              const x = pad + i * xStep;
+            {polyPoints && (
+              <polyline
+                fill="none"
+                stroke="#134E3A"
+                strokeWidth="2.5"
+                points={polyPoints}
+              />
+            )}
+            {axisTicks.map((p) => {
+              const x = pad + p.hourIndex * xStep;
               const y = height - pad - (p.score / 100) * (height - pad * 2);
               return (
-                <g key={p.horizonHours}>
-                  <circle cx={x} cy={y} r="4.5" fill="#134E3A" />
+                <g key={p.hourIndex}>
+                  <circle cx={x} cy={y} r="4" fill="#134E3A" />
                   <text
                     x={x}
                     y={y - 10}
@@ -91,7 +189,7 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
                     fontFamily="JetBrains Mono"
                     fill="#526058"
                   >
-                    +{p.horizonHours}h
+                    +{p.hourIndex}h
                   </text>
                 </g>
               );
@@ -101,45 +199,80 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
       </div>
 
       <div className="bg-white border border-borderline rounded-lg p-5">
-        <h3 className="text-base font-bold mb-3">Hourly Microclimate Window Breakdown</h3>
+        <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <h3 className="text-base font-bold">
+            {lang === 'mr'
+              ? 'तासानुसार हवामान आणि फवारणी सुरक्षितता'
+              : 'Hourly Microclimate & Safe Spray Window Breakdown'}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setShowAllHours((v) => !v)}
+            className="px-3 py-1.5 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
+          >
+            {showAllHours
+              ? lang === 'mr'
+                ? 'दर ३ तासांनी पहा'
+                : 'Show 3-Hour Intervals'
+              : lang === 'mr'
+              ? 'सर्व ७२ तास पहा'
+              : 'Show All 72 Hours'}
+          </button>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="bg-stonesubtle border-b border-[#CBD2C5] text-[11px] uppercase text-[#526058]">
-                <th className="py-2.5 px-3">Forecast Horizon</th>
-                <th className="py-2.5 px-3">Projected Temp</th>
-                <th className="py-2.5 px-3">Canopy RH</th>
-                <th className="py-2.5 px-3">Accumulated Dew</th>
-                <th className="py-2.5 px-3">Incubation Risk</th>
-                <th className="py-2.5 px-3">Recommended Action</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'वेळ' : 'Time'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'तापमान' : 'Temp'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'आर्द्रता' : 'RH'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'पानांचा ओलावा' : 'Leaf Wetness'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'वारा / पाऊस' : 'Wind / Rain'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'रोग धोका' : 'Risk'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'फवारणी स्थिती' : 'Spray Window'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-borderline">
-              {points.map((p) => {
+              {displayedRows.map((p) => {
                 const badgeCls =
                   p.severity === 'high'
                     ? 'bg-red-100 text-red-800'
                     : p.severity === 'medium'
                     ? 'bg-amber-100 text-amber-800'
                     : 'bg-forest-soft text-forest';
-                const action =
-                  p.score >= 70
-                    ? 'Execute Preventive Biocontrol / Contact Barrier'
-                    : p.score >= 45
-                    ? 'Prepare Spray Tank & Monitor Canopy'
-                    : 'Routine Sensor Monitoring';
+                const sprayMeta = getSprayStatusMeta(p.sprayStatus, lang);
+                const timeLabel = new Date(p.timeIso).toLocaleTimeString('en-US', {
+                  weekday: 'short',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  hour12: true
+                });
+
                 return (
-                  <tr key={p.horizonHours}>
-                    <td className="py-2.5 px-3 tabular-mono">+{p.horizonHours} Hours</td>
+                  <tr key={p.hourIndex}>
+                    <td className="py-2.5 px-3 tabular-mono text-xs">
+                      +{p.hourIndex}h ({timeLabel})
+                    </td>
                     <td className="py-2.5 px-3 tabular-mono">{p.temp}°C</td>
                     <td className="py-2.5 px-3 tabular-mono">{p.rh}%</td>
-                    <td className="py-2.5 px-3 tabular-mono">{p.wet} hrs</td>
+                    <td className="py-2.5 px-3 tabular-mono">{p.leafWetness}%</td>
+                    <td className="py-2.5 px-3 tabular-mono text-xs">
+                      {p.wind} km/h • {p.precipProb}%
+                    </td>
                     <td className="py-2.5 px-3">
                       <span className={`px-2 py-0.5 rounded tabular-mono text-[11px] font-bold ${badgeCls}`}>
                         {p.score}% ({p.level})
                       </span>
                     </td>
-                    <td className="py-2.5 px-3">{action}</td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        title={sprayMeta.message}
+                        className={`inline-block px-2 py-0.5 rounded border text-[11px] font-semibold ${sprayMeta.badgeClass}`}
+                      >
+                        {sprayMeta.label}
+                      </span>
+                    </td>
                   </tr>
                 );
               })}

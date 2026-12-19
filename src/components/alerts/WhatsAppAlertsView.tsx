@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AlertFeedbackStatus,
   CropProfile,
   DiseaseThresholdRule,
   DispatchLogEntry,
@@ -8,15 +9,19 @@ import {
   TelemetryReading
 } from '../../types/agronomy';
 import { evaluatePathogenRisk } from '../../utils/riskEngine';
+import { buildAdvisorySpeechText, useSpeechAdvisory } from '../../hooks/useSpeechAdvisory';
+import { ListenAdvisoryButton } from '../common/ListenAdvisoryButton';
 
 interface WhatsAppAlertsViewProps {
   plot: FarmPlot;
   crop: CropProfile;
   primaryRule: DiseaseThresholdRule;
   telemetry: TelemetryReading;
+  sprayWindowSummary?: string;
   lang: Language;
   logs: DispatchLogEntry[];
   onDispatchLog: (entry: DispatchLogEntry) => void;
+  onUpdateFeedback: (id: string, status: AlertFeedbackStatus) => void;
 }
 
 export const WhatsAppAlertsView: React.FC<WhatsAppAlertsViewProps> = ({
@@ -24,11 +29,42 @@ export const WhatsAppAlertsView: React.FC<WhatsAppAlertsViewProps> = ({
   crop,
   primaryRule,
   telemetry,
+  sprayWindowSummary,
   lang,
   logs,
-  onDispatchLog
+  onDispatchLog,
+  onUpdateFeedback
 }) => {
   const evalRes = evaluatePathogenRisk(primaryRule, telemetry);
+  const { status: speechStatus, activeId, speak, stop } = useSpeechAdvisory(`${lang}-${crop.id}-${plot.id}`);
+
+  const handleToggleSpeech = () => {
+    if (speechStatus === 'speaking' && activeId === 'whatsapp-preview') {
+      stop();
+      return;
+    }
+    const riskLabelMr =
+      evalRes.severity === 'high' ? 'उच्च' : evalRes.severity === 'medium' ? 'मध्यम' : 'कमी';
+    const defaultSprayWindow =
+      lang === 'mr'
+        ? telemetry.wind <= 12
+          ? 'सध्या वारा अनुकूल आहे'
+          : 'जोरदार वाऱ्यामुळे फवारणी टाळा'
+        : telemetry.wind <= 12
+        ? 'Current wind conditions favorable'
+        : 'Avoid spraying due to high wind';
+
+    const speechText = buildAdvisorySpeechText({
+      lang,
+      cropName: lang === 'mr' ? crop.mr : crop.en,
+      riskScore: evalRes.score,
+      diseaseName: lang === 'mr' ? primaryRule.mr : primaryRule.en,
+      riskLevel: lang === 'mr' ? riskLabelMr : evalRes.level,
+      recommendedAction: primaryRule.organic,
+      sprayWindow: sprayWindowSummary || defaultSprayWindow
+    });
+    speak(speechText, lang, 'whatsapp-preview');
+  };
 
   const messageText =
     lang === 'mr'
@@ -51,13 +87,25 @@ Verified Model: ${primaryRule.uni}`;
 
   const handleDispatch = () => {
     onDispatchLog({
-      id: 'log_' + Date.now(),
-      timestamp: 'Just Now',
+      id: 'alert_' + Date.now(),
+      timestamp: new Date().toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }),
       plotName: plot.name,
+      cropId: crop.id,
       cropName: crop.en,
       diseaseName: primaryRule.en,
+      riskScore: evalRes.score,
+      channel: 'WhatsApp',
       leadTime: primaryRule.lead,
-      estimatedSavedInr: 4200
+      estimatedSavedInr: 4200,
+      feedback: {
+        status: 'pending',
+        verifiedAt: null,
+        note: ''
+      }
     });
   };
 
@@ -79,16 +127,22 @@ Verified Model: ${primaryRule.uni}`;
           </div>
         </div>
 
-        <div className="flex gap-2.5 mt-4 flex-wrap no-print">
+        <div className="flex gap-2.5 mt-4 flex-wrap items-center no-print">
+          <ListenAdvisoryButton
+            lang={lang}
+            status={speechStatus}
+            isActive={activeId === 'whatsapp-preview'}
+            onToggle={handleToggleSpeech}
+          />
           <button
             onClick={handleDispatch}
-            className="px-4 py-2 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
+            className="px-4 min-h-[44px] py-2 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
           >
             Send Test Alert to Log
           </button>
           <button
             onClick={() => window.print()}
-            className="px-4 py-2 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
+            className="px-4 min-h-[44px] py-2 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
           >
             Print / Export Advisory Slip
           </button>
@@ -109,23 +163,77 @@ Verified Model: ${primaryRule.uni}`;
                 <th className="py-2.5 px-3">Crop &amp; Alert</th>
                 <th className="py-2.5 px-3">Lead</th>
                 <th className="py-2.5 px-3">Saved</th>
+                <th className="py-2.5 px-3">
+                  {lang === 'mr' ? 'शेतकरी पडताळणी' : 'Field Verification'}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-borderline">
-              {logs.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="py-2.5 px-3 tabular-mono text-xs">
-                    {entry.timestamp} • {entry.plotName.split('—')[0]}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    {entry.cropName} — {entry.diseaseName}
-                  </td>
-                  <td className="py-2.5 px-3 tabular-mono">{entry.leadTime}</td>
-                  <td className="py-2.5 px-3 tabular-mono font-bold text-forest">
-                    ₹{entry.estimatedSavedInr.toLocaleString()}
-                  </td>
-                </tr>
-              ))}
+              {logs.map((entry) => {
+                const fbStatus = entry.feedback?.status ?? 'pending';
+                return (
+                  <tr key={entry.id}>
+                    <td className="py-2.5 px-3 tabular-mono text-xs">
+                      {entry.timestamp} • {entry.plotName.split('—')[0]}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      {entry.cropName} — {entry.diseaseName}
+                    </td>
+                    <td className="py-2.5 px-3 tabular-mono">{entry.leadTime}</td>
+                    <td className="py-2.5 px-3 tabular-mono font-bold text-forest">
+                      ₹{entry.estimatedSavedInr.toLocaleString()}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      {fbStatus === 'pending' && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateFeedback(entry.id, 'confirmed')}
+                            className="px-2 py-1 rounded text-[11px] font-semibold bg-forest-soft text-forest border border-forest-border hover:bg-forest hover:text-white transition-colors"
+                          >
+                            ✅ {lang === 'mr' ? 'पुष्टी करा' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateFeedback(entry.id, 'false_alarm')}
+                            className="px-2 py-1 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-colors"
+                          >
+                            ⚠️ {lang === 'mr' ? 'खोटी सूचना' : 'False Alarm'}
+                          </button>
+                        </div>
+                      )}
+                      {fbStatus === 'confirmed' && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded bg-forest-soft text-forest border border-forest-border text-[11px] font-bold">
+                            {lang === 'mr' ? 'रोगाची पुष्टी' : 'Confirmed Outbreak'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateFeedback(entry.id, 'pending')}
+                            className="text-[11px] text-[#526058] underline hover:text-[#141A17]"
+                          >
+                            {lang === 'mr' ? 'बदला' : 'Undo'}
+                          </button>
+                        </div>
+                      )}
+                      {fbStatus === 'false_alarm' && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded bg-red-100 text-red-800 border border-red-200 text-[11px] font-bold">
+                            {lang === 'mr' ? 'खोटी सूचना' : 'False Alarm'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateFeedback(entry.id, 'pending')}
+                            className="text-[11px] text-[#526058] underline hover:text-[#141A17]"
+                          >
+                            {lang === 'mr' ? 'बदला' : 'Undo'}
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
