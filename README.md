@@ -67,6 +67,7 @@ nidanagro-enterprise/
 - **72h Optimal Spray Window & Wash-Off Scoring**: Analyzes hourly wind speed, precipitation probability, temperature, and humidity (`sprayWindow.ts`) to recommend safe spraying windows and prevent chemical wash-off.
 - **Bilingual Voice Advisory (EN / मराठी)**: Synthesizes spoken Marathi and English advisories via the Web Speech API (`useSpeechAdvisory.ts` & `ListenAdvisoryButton.tsx`) across Command Center, Forecaster, Spray Planner, and WhatsApp Alerts.
 - **KVK Ground-Truth Validation Loop**: Captures field outcomes and tracks alert precision (`alertAccuracy.ts`) in the KVK Admin Builder.
+- **Farmer-Friendly Bilingual UI Copy (EN / मराठी)**: Plain-language risk guidance, full Marathi/English translation across all landing, auth, and dashboard screens, Marathi risk messages, scenario presets, and print-ready advisory slips.
 
 ## Local Setup & Execution
 
