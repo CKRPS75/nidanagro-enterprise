@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { CropProfile, DiseaseThresholdRule, UserRole } from '../../types/agronomy';
+import {
+  CropProfile,
+  DiseaseThresholdRule,
+  DispatchLogEntry,
+  UserRole
+} from '../../types/agronomy';
+import { computeOverallAccuracy, computeRuleAccuracy } from '../../utils/alertAccuracy';
 
 interface KvkAdminBuilderProps {
   role: UserRole;
   onSwitchToAdmin: () => void;
   crops: CropProfile[];
   diseases: DiseaseThresholdRule[];
+  dispatchLogs: DispatchLogEntry[];
   onAddCrop: (crop: CropProfile) => void;
   onAddDisease: (rule: DiseaseThresholdRule) => void;
   onDeleteDisease: (id: string) => void;
@@ -17,6 +24,7 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
   onSwitchToAdmin,
   crops,
   diseases,
+  dispatchLogs,
   onAddCrop,
   onAddDisease,
   onDeleteDisease,
@@ -103,8 +111,53 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
     setChemical('');
   };
 
+  const overallAccuracy = computeOverallAccuracy(dispatchLogs);
+
   return (
     <div className="p-6 max-w-[1280px] space-y-5">
+      {/* Ground Truth Alert Accuracy KPI Card */}
+      <div className="bg-white border border-borderline rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="tabular-mono text-[11px] font-semibold uppercase text-[#526058]">
+            KVK Ground Truth Feedback Loop
+          </div>
+          <h3 className="text-base font-bold mt-0.5">Alert Accuracy &amp; Field Verification</h3>
+          <p className="text-xs text-[#526058] mt-0.5">
+            Live precision calculated from farmer &amp; KVK officer verifications in the WhatsApp / SMS Alert Ledger
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="px-4 py-2.5 bg-forest-soft border border-forest-border rounded-md">
+            <div className="text-[11px] font-semibold uppercase text-[#526058]">
+              Alert Accuracy %
+            </div>
+            <div className="tabular-mono text-xl font-bold text-forest">
+              {overallAccuracy.accuracyPercent !== null
+                ? `${overallAccuracy.accuracyPercent}%`
+                : 'No verified alerts yet'}
+            </div>
+          </div>
+
+          <div className="flex gap-3 text-xs">
+            <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
+              <div className="text-[10.5px] uppercase text-[#526058]">Confirmed</div>
+              <div className="tabular-mono font-bold text-forest">{overallAccuracy.confirmed}</div>
+            </div>
+            <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
+              <div className="text-[10.5px] uppercase text-[#526058]">False Alarm</div>
+              <div className="tabular-mono font-bold text-red-700">
+                {overallAccuracy.falseAlarm}
+              </div>
+            </div>
+            <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
+              <div className="text-[10.5px] uppercase text-[#526058]">Pending</div>
+              <div className="tabular-mono font-bold text-[#141A17]">{overallAccuracy.pending}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Form 1: Add Crop */}
         <div className="bg-white border border-borderline rounded-lg p-5">
@@ -381,6 +434,7 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
                 <th className="py-2.5 px-3">Crop</th>
                 <th className="py-2.5 px-3">Disease / Pest</th>
                 <th className="py-2.5 px-3">Thresholds</th>
+                <th className="py-2.5 px-3">Ground Truth Accuracy</th>
                 <th className="py-2.5 px-3">Source</th>
                 <th className="py-2.5 px-3">Action</th>
               </tr>
@@ -388,6 +442,10 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
             <tbody className="divide-y divide-borderline">
               {diseases.map((d) => {
                 const crop = crops.find((c) => c.id === d.cropId);
+                const ruleAcc = computeRuleAccuracy(dispatchLogs, d, crop);
+                const isLowAccuracy =
+                  ruleAcc.accuracyPercent !== null && ruleAcc.accuracyPercent < 60;
+
                 return (
                   <tr key={d.id}>
                     <td className="py-2.5 px-3 font-semibold">{crop ? crop.en : d.cropId}</td>
@@ -396,6 +454,28 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
                     </td>
                     <td className="py-2.5 px-3 tabular-mono text-xs">
                       {d.tMin}–{d.tMax}°C | RH &ge;{d.rhMin}% | Dew &ge;{d.wetMin}h
+                    </td>
+                    <td className="py-2.5 px-3">
+                      {ruleAcc.accuracyPercent !== null ? (
+                        <div className="space-y-1">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded tabular-mono text-[11px] font-bold ${
+                              isLowAccuracy
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-forest-soft text-forest'
+                            }`}
+                          >
+                            {ruleAcc.accuracyPercent}% accurate • {ruleAcc.confirmed}/{ruleAcc.verified}
+                          </span>
+                          {isLowAccuracy && (
+                            <div className="text-[11px] text-amber-800 font-medium">
+                              Consider raising RH or Dew Hours threshold
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#526058]">No verified alerts yet</span>
+                      )}
                     </td>
                     <td className="py-2.5 px-3">{d.uni}</td>
                     <td className="py-2.5 px-3">

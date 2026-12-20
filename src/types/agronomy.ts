@@ -54,12 +54,24 @@ export interface FarmPlot {
   defaultCropId: string;
 }
 
+export type AlertFeedbackStatus = 'pending' | 'confirmed' | 'false_alarm';
+
+export interface AlertFeedback {
+  status: AlertFeedbackStatus;
+  verifiedAt: string | null;
+  note?: string;
+}
+
 export interface DispatchLogEntry {
   id: string;
   timestamp: string;
   plotName: string;
+  cropId?: string;
   cropName: string;
   diseaseName: string;
+  riskScore?: number;
+  channel?: 'WhatsApp' | 'SMS';
   leadTime: string;
   estimatedSavedInr: number;
+  feedback?: AlertFeedback;
 }

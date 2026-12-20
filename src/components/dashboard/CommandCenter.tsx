@@ -7,6 +7,8 @@ import {
   TelemetryReading
 } from '../../types/agronomy';
 import { evaluatePathogenRisk } from '../../utils/riskEngine';
+import { buildAdvisorySpeechText, useSpeechAdvisory } from '../../hooks/useSpeechAdvisory';
+import { ListenAdvisoryButton } from '../common/ListenAdvisoryButton';
 
 interface CommandCenterProps {
   crop: CropProfile;
@@ -16,6 +18,7 @@ interface CommandCenterProps {
   dataMode: DataIngestionMode;
   onChangeDataMode: (mode: DataIngestionMode) => void;
   apiBannerText: string | null;
+  sprayWindowSummary?: string;
   lang: Language;
 }
 
@@ -27,8 +30,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   dataMode,
   onChangeDataMode,
   apiBannerText,
+  sprayWindowSummary,
   lang
 }) => {
+  const { status: speechStatus, activeId, speak, stop } = useSpeechAdvisory(`${lang}-${crop.id}`);
   const applyPreset = (type: 'normal' | 'moderate' | 'outbreak') => {
     onChangeDataMode('iot');
     if (type === 'normal') onUpdateTelemetry({ temp: 31.5, rh: 54, wet: 0.5, wind: 14.0 });
@@ -227,6 +232,39 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 ? 'bg-amber-100 text-amber-800'
                 : 'bg-forest-soft text-forest';
 
+            const isSpeakingThis = speechStatus === 'speaking' && activeId === rule.id;
+            const riskLabelMr =
+              evalRes.severity === 'high'
+                ? 'उच्च'
+                : evalRes.severity === 'medium'
+                ? 'मध्यम'
+                : 'कमी';
+            const defaultSprayWindow =
+              lang === 'mr'
+                ? telemetry.wind <= 12
+                  ? 'सध्या वारा अनुकूल आहे'
+                  : 'जोरदार वाऱ्यामुळे फवारणी टाळा'
+                : telemetry.wind <= 12
+                ? 'Current wind conditions favorable'
+                : 'Avoid spraying due to high wind';
+
+            const handleToggleSpeech = () => {
+              if (isSpeakingThis) {
+                stop();
+                return;
+              }
+              const speechText = buildAdvisorySpeechText({
+                lang,
+                cropName: lang === 'mr' ? crop.mr : crop.en,
+                riskScore: evalRes.score,
+                diseaseName: lang === 'mr' ? rule.mr : rule.en,
+                riskLevel: lang === 'mr' ? riskLabelMr : evalRes.level,
+                recommendedAction: rule.organic,
+                sprayWindow: sprayWindowSummary || defaultSprayWindow
+              });
+              speak(speechText, lang, rule.id);
+            };
+
             return (
               <div
                 key={rule.id}
@@ -259,8 +297,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                   <div>
                     <strong>Preventive Contact:</strong> {rule.chemical}
                   </div>
-                  <div className="tabular-mono text-[10.5px] uppercase text-[#526058] pt-1">
-                    Source: {rule.uni}
+                  <div className="flex items-center justify-between gap-2 pt-2">
+                    <div className="tabular-mono text-[10.5px] uppercase text-[#526058]">
+                      Source: {rule.uni}
+                    </div>
+                    <ListenAdvisoryButton
+                      lang={lang}
+                      status={speechStatus}
+                      isActive={activeId === rule.id}
+                      onToggle={handleToggleSpeech}
+                    />
                   </div>
                 </div>
               </div>

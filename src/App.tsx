@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertFeedbackStatus,
   AppTab,
   CropProfile,
   DataIngestionMode,
@@ -16,7 +17,17 @@ import {
   INITIAL_DISEASES,
   INITIAL_DISPATCH_LOGS
 } from './data/kvkDatabase';
-import { fetchOpenMeteoTelemetry } from './utils/weatherApi';
+import {
+  buildSimulated72hForecast,
+  fetchOpenMeteo72hForecast,
+  fetchOpenMeteoTelemetry
+} from './utils/weatherApi';
+import {
+  EvaluatedSprayHour,
+  evaluateSprayWindows,
+  findBest3HourSprayWindow,
+  formatSprayWindowSummary
+} from './utils/sprayWindow';
 import { LandingPage } from './components/landing/LandingPage';
 import { LoginGate } from './components/auth/LoginGate';
 import { Sidebar } from './components/layout/Sidebar';
@@ -60,8 +71,24 @@ export default function App() {
     wind: 4.5
   });
   const [apiBannerText, setApiBannerText] = useState<string | null>(null);
-  const [dispatchLogs, setDispatchLogs] = useState<DispatchLogEntry[]>(INITIAL_DISPATCH_LOGS);
+  const [dispatchLogs, setDispatchLogs] = useState<DispatchLogEntry[]>(() => {
+    const saved = localStorage.getItem('na_dispatch_logs_v2');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return INITIAL_DISPATCH_LOGS;
+      }
+    }
+    return INITIAL_DISPATCH_LOGS;
+  });
   const [toast, setToast] = useState<string | null>(null);
+  const [hourlyForecast, setHourlyForecast] = useState<EvaluatedSprayHour[]>(() =>
+    evaluateSprayWindows(
+      buildSimulated72hForecast({ temp: 24.2, rh: 87, wet: 7.5, wind: 4.5 })
+    )
+  );
+  const [isLiveForecast, setIsLiveForecast] = useState<boolean>(false);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -75,6 +102,45 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('na_diseases_v2', JSON.stringify(diseases));
   }, [diseases]);
+
+  useEffect(() => {
+    localStorage.setItem('na_dispatch_logs_v2', JSON.stringify(dispatchLogs));
+  }, [dispatchLogs]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const plot = FARM_PLOTS.find((p) => p.id === selectedPlotId) || FARM_PLOTS[0];
+    fetchOpenMeteo72hForecast(plot, telemetry).then((res) => {
+      if (cancelled) return;
+      setHourlyForecast(evaluateSprayWindows(res.hourly));
+      setIsLiveForecast(res.isLive);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Fetch 72h forecast whenever selected plot changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPlotId]);
+
+  const handleUpdateAlertFeedback = (id: string, status: AlertFeedbackStatus) => {
+    setDispatchLogs((prev) =>
+      prev.map((entry) =>
+        entry.id === id
+          ? {
+              ...entry,
+              feedback: {
+                status,
+                verifiedAt: status === 'pending' ? null : new Date().toISOString(),
+                note: entry.feedback?.note ?? ''
+              }
+            }
+          : entry
+      )
+    );
+    if (status === 'confirmed') notify('Alert marked as Confirmed Outbreak.');
+    else if (status === 'false_alarm') notify('Alert marked as False Alarm.');
+    else notify('Alert verification reset to Pending.');
+  };
 
   const toggleLang = () => {
     const next = lang === 'en' ? 'mr' : 'en';
@@ -138,6 +204,8 @@ export default function App() {
   const activePlot = FARM_PLOTS.find((p) => p.id === selectedPlotId) || FARM_PLOTS[0];
   const activeCropRules = diseases.filter((d) => d.cropId === activeCrop.id);
   const primaryRule = activeCropRules[0] || diseases[0];
+  const bestSprayWindow = findBest3HourSprayWindow(hourlyForecast);
+  const sprayWindowSummary = formatSprayWindowSummary(bestSprayWindow, lang);
 
   if (view === 'landing') {
     return (
@@ -202,12 +270,21 @@ export default function App() {
             dataMode={dataMode}
             onChangeDataMode={handleChangeDataMode}
             apiBannerText={apiBannerText}
+            sprayWindowSummary={sprayWindowSummary}
             lang={lang}
           />
         )}
 
         {activeTab === 'forecaster' && (
-          <ForecasterView primaryRule={primaryRule} telemetry={telemetry} />
+          <ForecasterView
+            primaryRule={primaryRule}
+            telemetry={telemetry}
+            hourlyForecast={hourlyForecast}
+            bestSprayWindow={bestSprayWindow}
+            isLiveForecast={isLiveForecast}
+            plotName={activePlot.name}
+            lang={lang}
+          />
         )}
 
         {activeTab === 'knowledge' && (
@@ -217,7 +294,13 @@ export default function App() {
         {activeTab === 'iot' && <IotHardwareLab />}
 
         {activeTab === 'planner' && (
-          <SprayPlannerView crop={activeCrop} primaryRule={primaryRule} />
+          <SprayPlannerView
+            crop={activeCrop}
+            primaryRule={primaryRule}
+            bestSprayWindow={bestSprayWindow}
+            isLiveForecast={isLiveForecast}
+            lang={lang}
+          />
         )}
 
         {activeTab === 'alerts' && (
@@ -226,12 +309,14 @@ export default function App() {
             crop={activeCrop}
             primaryRule={primaryRule}
             telemetry={telemetry}
+            sprayWindowSummary={sprayWindowSummary}
             lang={lang}
             logs={dispatchLogs}
             onDispatchLog={(entry) => {
               setDispatchLogs([entry, ...dispatchLogs]);
               notify('WhatsApp & SMS preventive advisory dispatched.');
             }}
+            onUpdateFeedback={handleUpdateAlertFeedback}
           />
         )}
 
@@ -241,6 +326,7 @@ export default function App() {
             onSwitchToAdmin={handleSwitchRole}
             crops={crops}
             diseases={diseases}
+            dispatchLogs={dispatchLogs}
             onAddCrop={(newCrop) => {
               setCrops([...crops, newCrop]);
               notify(`Published new crop "${newCrop.en}" across all modules.`);
@@ -256,6 +342,7 @@ export default function App() {
             onResetDefaults={() => {
               setCrops(INITIAL_CROPS);
               setDiseases(INITIAL_DISEASES);
+              setDispatchLogs(INITIAL_DISPATCH_LOGS);
               notify('Reset database to default Krishi Vidyapeeth models.');
             }}
           />

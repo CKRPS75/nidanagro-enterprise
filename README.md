@@ -22,9 +22,15 @@ nidanagro-enterprise/
 │   │   ├── kvkDatabase.ts                      # Digitized Krishi Vidyapeeth crop-pathogen matrices & plots
 │   │   └── translations.ts                     # Bilingual English / Marathi (EN / मराठी) dictionary
 │   ├── utils/
+│   │   ├── alertAccuracy.ts                    # KVK ground-truth validation & alert accuracy metrics
 │   │   ├── riskEngine.ts                       # Epidemiological spore germination risk & 72h trajectory engine
+│   │   ├── sprayWindow.ts                      # 72-hour Open-Meteo spray window & rain wash-off scorer
 │   │   └── weatherApi.ts                       # Live Open-Meteo API client with offline fallback
+│   ├── hooks/
+│   │   └── useSpeechAdvisory.ts                # Bilingual (EN / मराठी) Web Speech API voice advisory hook
 │   └── components/
+│       ├── common/
+│       │   └── ListenAdvisoryButton.tsx        # Reusable voice advisory playback control
 │       ├── layout/
 │       │   ├── Sidebar.tsx                     # Collapsible role-aware navigation sidebar
 │       │   └── Topbar.tsx                      # Plot/Crop context switcher & language toggle
@@ -54,6 +60,13 @@ nidanagro-enterprise/
     └── app/
         └── main.py                             # FastAPI microservice for ESP32 telemetry ingestion
 ```
+
+## Key Capabilities
+
+- **48–72h Disease Outbreak Forecasting**: Evaluates Krishi Vidyapeeth crop-pathogen threshold matrices against live Open-Meteo hourly forecasts and ESP32 canopy microclimate telemetry.
+- **72h Optimal Spray Window & Wash-Off Scoring**: Analyzes hourly wind speed, precipitation probability, temperature, and humidity (`sprayWindow.ts`) to recommend safe spraying windows and prevent chemical wash-off.
+- **Bilingual Voice Advisory (EN / मराठी)**: Synthesizes spoken Marathi and English advisories via the Web Speech API (`useSpeechAdvisory.ts` & `ListenAdvisoryButton.tsx`) across Command Center, Forecaster, Spray Planner, and WhatsApp Alerts.
+- **KVK Ground-Truth Validation Loop**: Captures field outcomes and tracks alert precision (`alertAccuracy.ts`) in the KVK Admin Builder.
 
 ## Local Setup & Execution
 
