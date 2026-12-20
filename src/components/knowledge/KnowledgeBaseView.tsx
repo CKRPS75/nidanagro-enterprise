@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { CropProfile, DiseaseThresholdRule } from '../../types/agronomy';
+import { CropProfile, DiseaseThresholdRule, Language } from '../../types/agronomy';
 
 interface KnowledgeBaseViewProps {
   crops: CropProfile[];
   diseases: DiseaseThresholdRule[];
+  lang: Language;
 }
 
 export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   crops,
-  diseases
+  diseases,
+  lang
 }) => {
   const [query, setQuery] = useState('');
   const [cropFilter, setCropFilter] = useState('all');
@@ -26,7 +28,11 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
           <input
             type="text"
-            placeholder="Search crop, disease, pathogen, or university..."
+            placeholder={
+              lang === 'mr'
+                ? 'पीक, रोग किंवा विद्यापीठानुसार शोधा'
+                : 'Search by crop, disease or university'
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="md:col-span-2 px-3 py-2 border border-[#CBD2C5] rounded-md text-xs focus:outline-none focus:border-forest"
@@ -36,10 +42,10 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
             onChange={(e) => setCropFilter(e.target.value)}
             className="px-3 py-2 border border-[#CBD2C5] rounded-md text-xs bg-white focus:outline-none focus:border-forest"
           >
-            <option value="all">All Registered Crops</option>
+            <option value="all">{lang === 'mr' ? 'सर्व पिके' : 'All crops'}</option>
             {crops.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.en}
+                {lang === 'mr' ? c.mr : c.en}
               </option>
             ))}
           </select>
@@ -49,13 +55,13 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="bg-stonesubtle border-b border-[#CBD2C5] text-[11px] uppercase text-[#526058]">
-                <th className="py-2.5 px-3">Crop</th>
-                <th className="py-2.5 px-3">Disease / Pest</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Temp Window</th>
-                <th className="py-2.5 px-3">Min RH / Dew</th>
-                <th className="py-2.5 px-3">Lead Time</th>
-                <th className="py-2.5 px-3">University Source</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'पीक' : 'Crop'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'रोग / कीड' : 'Disease / Pest'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'प्रकार' : 'Type'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'तापमान मर्यादा' : 'Temp Window'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'किमान आर्द्रता / दव' : 'Min RH / Dew'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'आगाऊ वेळ' : 'Lead Time'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'विद्यापीठ स्रोत' : 'University Source'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-borderline">
@@ -63,11 +69,13 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 const crop = crops.find((c) => c.id === d.cropId);
                 return (
                   <tr key={d.id}>
-                    <td className="py-3 px-3 font-semibold">{crop ? crop.en : d.cropId}</td>
+                    <td className="py-3 px-3 font-semibold">
+                      {crop ? (lang === 'mr' ? crop.mr : crop.en) : d.cropId}
+                    </td>
                     <td className="py-3 px-3">
-                      <strong>{d.en}</strong>
+                      <strong>{lang === 'mr' ? d.mr : d.en}</strong>
                       <div className="text-xs text-[#526058]">
-                        {d.mr} (<em>{d.sci}</em>)
+                        {lang === 'mr' ? d.en : d.mr} (<em>{d.sci}</em>)
                       </div>
                     </td>
                     <td className="py-3 px-3">{d.type}</td>

@@ -85,8 +85,8 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <h3 className="text-base font-bold">
                 {lang === 'mr'
-                  ? '७२-तास रोग प्रसार आणि फवारणी अंदाज'
-                  : '72-Hour Pathogen Spore Germination Trajectory'}
+                  ? 'पुढील ३ दिवस — रोग प्रसार आणि फवारणी अंदाज'
+                  : 'The next 3 days'}
               </h3>
               <span
                 className={`px-2 py-0.5 rounded tabular-mono text-[11px] font-semibold border ${
@@ -100,16 +100,18 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
                     ? 'थेट ७२ तासांचा अंदाज (Open-Meteo)'
                     : 'Live 72h Forecast (Open-Meteo)'
                   : lang === 'mr'
-                  ? 'ऑफलाइन मोड: अंदाजित टेलीमेट्री'
-                  : 'Offline Mode: Showing Projected Telemetry'}
+                  ? 'ऑफलाइन मोड: आजच्या नोंदीवरून अंदाज'
+                  : 'This is a projection from today’s readings, not a weather forecast.'}
               </span>
             </div>
             <p className="text-xs text-[#526058]">
-              {plotName} • {lang === 'mr' ? primaryRule.mr : primaryRule.en}
+              {lang === 'mr'
+                ? `${primaryRule.mr} चा धोका कसा बदलू शकतो (${plotName})`
+                : `How the risk of ${primaryRule.en} is likely to move (${plotName})`}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded bg-red-100 text-red-800 tabular-mono text-xs font-bold">
-            {lang === 'mr' ? 'कमाल धोका' : 'Peak Outbreak Risk'}: {peakScore}%
+            {lang === 'mr' ? 'कमाल धोका' : 'Highest risk'}: {peakScore}%
           </span>
         </div>
 
@@ -224,12 +226,13 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="bg-stonesubtle border-b border-[#CBD2C5] text-[11px] uppercase text-[#526058]">
-                <th className="py-2.5 px-3">{lang === 'mr' ? 'वेळ' : 'Time'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'वेळ' : 'When'}</th>
                 <th className="py-2.5 px-3">{lang === 'mr' ? 'तापमान' : 'Temp'}</th>
-                <th className="py-2.5 px-3">{lang === 'mr' ? 'आर्द्रता' : 'RH'}</th>
-                <th className="py-2.5 px-3">{lang === 'mr' ? 'पानांचा ओलावा' : 'Leaf Wetness'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'आर्द्रता' : 'Humidity'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'पानांचा ओलावा' : 'Hours wet'}</th>
                 <th className="py-2.5 px-3">{lang === 'mr' ? 'वारा / पाऊस' : 'Wind / Rain'}</th>
                 <th className="py-2.5 px-3">{lang === 'mr' ? 'रोग धोका' : 'Risk'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'काय करावे' : 'What to do'}</th>
                 <th className="py-2.5 px-3">{lang === 'mr' ? 'फवारणी स्थिती' : 'Spray Window'}</th>
               </tr>
             </thead>
@@ -242,6 +245,18 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
                     ? 'bg-amber-100 text-amber-800'
                     : 'bg-forest-soft text-forest';
                 const sprayMeta = getSprayStatusMeta(p.sprayStatus, lang);
+                const actionText =
+                  lang === 'mr'
+                    ? p.severity === 'high'
+                      ? 'रोग पसरण्याआधी आत्ताच फवारणी करा'
+                      : p.severity === 'medium'
+                      ? 'फवारणीची टाकी तयार ठेवा'
+                      : 'लक्ष ठेवत रहा'
+                    : p.severity === 'high'
+                    ? 'Spray now, before it takes hold'
+                    : p.severity === 'medium'
+                    ? 'Get your spray tank ready'
+                    : 'Keep watching';
                 const timeLabel = new Date(p.timeIso).toLocaleTimeString('en-US', {
                   weekday: 'short',
                   hour: 'numeric',
@@ -262,8 +277,19 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
                     </td>
                     <td className="py-2.5 px-3">
                       <span className={`px-2 py-0.5 rounded tabular-mono text-[11px] font-bold ${badgeCls}`}>
-                        {p.score}% ({p.level})
+                        {p.score}% (
+                        {lang === 'mr'
+                          ? p.severity === 'high'
+                            ? 'उच्च'
+                            : p.severity === 'medium'
+                            ? 'मध्यम'
+                            : 'कमी'
+                          : p.level}
+                        )
                       </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-xs font-medium text-[#141A17]">
+                      {actionText}
                     </td>
                     <td className="py-2.5 px-3">
                       <span
@@ -279,6 +305,11 @@ export const ForecasterView: React.FC<ForecasterViewProps> = ({
             </tbody>
           </table>
         </div>
+        <p className="text-[11px] text-[#526058] mt-3">
+          {lang === 'mr'
+            ? 'हा आजच्या नोंदींवरून काढलेला अंदाज आहे, हवामान अंदाज नाही.'
+            : 'This is a projection from today’s readings, not a weather forecast.'}
+        </p>
       </div>
     </div>
   );

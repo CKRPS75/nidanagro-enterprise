@@ -152,18 +152,14 @@ export default function App() {
     setRole(chosenRole);
     localStorage.setItem('na_role', chosenRole);
     setView('app');
-    notify(
-      chosenRole === 'admin'
-        ? 'Signed in as KVK Agronomy Admin'
-        : 'Signed in as Farmer / FPO Field User'
-    );
+    notify('You are in. Welcome.');
   };
 
   const handleSwitchRole = () => {
     const nextRole = role === 'admin' ? 'farmer' : 'admin';
     setRole(nextRole);
     localStorage.setItem('na_role', nextRole);
-    notify(`Switched role to ${nextRole === 'admin' ? 'KVK Agronomy Admin' : 'Farmer / FPO'}`);
+    notify(`Switched role to ${nextRole === 'admin' ? 'KVK expert' : 'farmer or FPO member'}`);
   };
 
   const handleSelectPlot = async (plotId: string) => {
@@ -176,8 +172,8 @@ export default function App() {
         setTelemetry(res.telemetry);
         setApiBannerText(
           res.isLive
-            ? `Live Open-Meteo Synced (${plot.name}): Temp ${res.telemetry.temp}°C, RH ${res.telemetry.rh}%, Wind ${res.telemetry.wind} km/h`
-            : `Offline Fallback Active (${plot.name}): Using cached regional meteorological feed.`
+            ? `Live weather loaded for ${plot.name}: ${res.telemetry.temp}°C, ${res.telemetry.rh}% humidity.`
+            : 'We could not reach the weather service, so you are seeing typical values for now. Try again in a little while.'
         );
       }
     }
@@ -187,13 +183,13 @@ export default function App() {
     setDataMode(mode);
     if (mode === 'api') {
       const plot = FARM_PLOTS.find((p) => p.id === selectedPlotId) || FARM_PLOTS[0];
-      setApiBannerText('Syncing live regional coordinates from Open-Meteo API...');
+      setApiBannerText('Loading live weather for your plot...');
       const res = await fetchOpenMeteoTelemetry(plot);
       setTelemetry(res.telemetry);
       setApiBannerText(
         res.isLive
-          ? `Live Open-Meteo Synced (${plot.name}): Temp ${res.telemetry.temp}°C, RH ${res.telemetry.rh}%, Wind ${res.telemetry.wind} km/h`
-          : `Offline Fallback Active (${plot.name}): Using cached regional meteorological feed.`
+          ? `Live weather loaded for ${plot.name}: ${res.telemetry.temp}°C, ${res.telemetry.rh}% humidity.`
+          : 'We could not reach the weather service, so you are seeing typical values for now. Try again in a little while.'
       );
     } else {
       setApiBannerText(null);
@@ -288,10 +284,10 @@ export default function App() {
         )}
 
         {activeTab === 'knowledge' && (
-          <KnowledgeBaseView crops={crops} diseases={diseases} />
+          <KnowledgeBaseView crops={crops} diseases={diseases} lang={lang} />
         )}
 
-        {activeTab === 'iot' && <IotHardwareLab />}
+        {activeTab === 'iot' && <IotHardwareLab lang={lang} />}
 
         {activeTab === 'planner' && (
           <SprayPlannerView
@@ -323,13 +319,14 @@ export default function App() {
         {activeTab === 'admin' && (
           <KvkAdminBuilder
             role={role}
+            lang={lang}
             onSwitchToAdmin={handleSwitchRole}
             crops={crops}
             diseases={diseases}
             dispatchLogs={dispatchLogs}
             onAddCrop={(newCrop) => {
               setCrops([...crops, newCrop]);
-              notify(`Published new crop "${newCrop.en}" across all modules.`);
+              notify(`Added ${newCrop.en}. It now shows up everywhere.`);
             }}
             onAddDisease={(newRule) => {
               setDiseases([newRule, ...diseases]);

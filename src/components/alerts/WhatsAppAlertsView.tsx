@@ -112,15 +112,19 @@ Verified Model: ${primaryRule.uni}`;
   return (
     <div className="p-6 max-w-[1280px] grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div className="bg-white border border-borderline rounded-lg p-5">
-        <h3 className="text-base font-bold">Vernacular WhatsApp / SMS Gateway Preview</h3>
+        <h3 className="text-base font-bold">
+          {lang === 'mr' ? 'फोनसाठी संदेश' : 'Alerts for your phone'}
+        </h3>
         <p className="text-xs text-[#526058] mt-0.5">
-          Automated Marathi &amp; English push alert generated from active telemetry
+          {lang === 'mr'
+            ? 'पुढे पाठवता, प्रिंट करता किंवा ऐकता येणारा संदेश'
+            : 'A message you can forward, print or read aloud'}
         </p>
 
         <div className="mt-4 border border-[#CBD2C5] rounded-lg overflow-hidden bg-[#EFEAE2]">
           <div className="bg-[#075E54] text-white px-3.5 py-2.5 flex justify-between text-xs">
-            <strong>NidanAgro Krishi Alert</strong>
-            <span>Verified Official Bot</span>
+            <strong>{lang === 'mr' ? 'निदान ॲग्रो कृषी संदेश' : 'NidanAgro Krishi Alert'}</strong>
+            <span>{lang === 'mr' ? 'अधिकृत बॉट' : 'Verified Official Bot'}</span>
           </div>
           <div className="m-3.5 bg-white p-3.5 rounded-md border border-[#DCD6CC] text-xs leading-relaxed whitespace-pre-line">
             {messageText}
@@ -138,31 +142,35 @@ Verified Model: ${primaryRule.uni}`;
             onClick={handleDispatch}
             className="px-4 min-h-[44px] py-2 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
           >
-            Send Test Alert to Log
+            {lang === 'mr' ? 'नोंदीत चाचणी संदेश जोडा' : 'Add a test alert to the log'}
           </button>
           <button
             onClick={() => window.print()}
             className="px-4 min-h-[44px] py-2 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
           >
-            Print / Export Advisory Slip
+            {lang === 'mr' ? 'चिठ्ठी म्हणून प्रिंट करा' : 'Print as a slip'}
           </button>
         </div>
       </div>
 
       <div className="bg-white border border-borderline rounded-lg p-5">
-        <h3 className="text-base font-bold">Farmer Input Savings &amp; Dispatch Ledger</h3>
+        <h3 className="text-base font-bold">
+          {lang === 'mr' ? 'पाठवलेले संदेश आणि वाचलेले पैसे' : 'Alerts sent and money saved'}
+        </h3>
         <p className="text-xs text-[#526058] mt-0.5">
-          Verified pilot logs across Maharashtra horticulture clusters
+          {lang === 'mr'
+            ? 'सध्या नमुना नोंदी आहेत. संदेश पाठवल्यावर खऱ्या नोंदी येथे दिसतील. बचत अंदाजे आहे.'
+            : 'Sample entries for now. Real ones will appear here once alerts go out. Savings are estimates.'}
         </p>
 
         <div className="overflow-x-auto mt-4">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="bg-stonesubtle border-b border-[#CBD2C5] text-[11px] uppercase text-[#526058]">
-                <th className="py-2.5 px-3">Date / Plot</th>
-                <th className="py-2.5 px-3">Crop &amp; Alert</th>
-                <th className="py-2.5 px-3">Lead</th>
-                <th className="py-2.5 px-3">Saved</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'तारीख / शेत' : 'Date / Plot'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'पीक आणि संदेश' : 'Crop & Alert'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'आगाऊ वेळ' : 'Lead'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'बचत' : 'Saved'}</th>
                 <th className="py-2.5 px-3">
                   {lang === 'mr' ? 'शेतकरी पडताळणी' : 'Field Verification'}
                 </th>

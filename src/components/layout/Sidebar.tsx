@@ -79,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {!collapsed && (
         <div className="px-4 pt-4 pb-1.5 tabular-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#526058]">
-          Operations
+          {lang === 'mr' ? 'कामकाज' : 'Operations'}
         </div>
       )}
 
@@ -106,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {!collapsed && (
           <div className="px-2 pb-1 tabular-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#526058]">
-            Research &amp; Admin
+            {lang === 'mr' ? 'संशोधन आणि प्रशासन' : 'Research & Admin'}
           </div>
         )}
 
@@ -131,10 +131,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!collapsed && (
             <div className="min-w-0">
               <strong className="block text-[12.5px] truncate">
-                {role === 'admin' ? 'KVK Agronomy Admin' : 'Farmer / FPO'}
+                {lang === 'mr'
+                  ? role === 'admin'
+                    ? 'KVK कृषी तज्ज्ञ'
+                    : 'शेतकरी / FPO'
+                  : role === 'admin'
+                  ? 'KVK Agronomy Admin'
+                  : 'Farmer / FPO'}
               </strong>
               <span className="block text-[11px] text-[#526058] truncate">
-                {role === 'admin' ? 'MPKV Research Access' : 'Field Advisory Access'}
+                {lang === 'mr'
+                  ? role === 'admin'
+                    ? 'MPKV संशोधन प्रवेश'
+                    : 'शेतकरी सल्ला प्रवेश'
+                  : role === 'admin'
+                  ? 'MPKV Research Access'
+                  : 'Field Advisory Access'}
               </span>
             </div>
           )}
@@ -146,13 +158,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onSwitchRole}
               className="w-full py-1.5 px-3 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
             >
-              {role === 'admin' ? 'Switch to Farmer View' : 'Switch to KVK Admin'}
+              {lang === 'mr'
+                ? role === 'admin'
+                  ? 'शेतकरी मोडमध्ये पहा'
+                  : 'KVK तज्ज्ञ मोडवर जा'
+                : role === 'admin'
+                ? 'Switch to Farmer View'
+                : 'Switch to KVK Admin'}
             </button>
             <button
               onClick={onExitLanding}
               className="w-full py-1 text-xs font-medium text-[#526058] hover:text-[#141A17]"
             >
-              Exit to Landing Page
+              {lang === 'mr' ? 'मुख्य पानावर जा' : 'Exit to Landing Page'}
             </button>
           </>
         )}

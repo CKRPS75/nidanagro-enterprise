@@ -52,7 +52,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               dataMode === 'iot' ? 'bg-forest text-white' : 'text-[#526058]'
             }`}
           >
-            ESP32 Canopy Node (Edge)
+            {lang === 'mr' ? 'माझ्या सेन्सरवरून' : 'From my sensor'}
           </button>
           <button
             onClick={() => onChangeDataMode('api')}
@@ -60,31 +60,31 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               dataMode === 'api' ? 'bg-forest text-white' : 'text-[#526058]'
             }`}
           >
-            Open-Meteo Weather API (Live)
+            {lang === 'mr' ? 'थेट हवामानावरून' : 'From live weather'}
           </button>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="tabular-mono text-[11px] font-semibold uppercase text-[#526058]">
-            Simulate:
+            {lang === 'mr' ? 'स्थिती तपासा' : 'Try a scenario'}
           </span>
           <button
             onClick={() => applyPreset('normal')}
             className="px-3 py-1.5 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
           >
-            Clear Dry Day
+            {lang === 'mr' ? 'कोरडा, स्वच्छ दिवस' : 'Dry, clear day'}
           </button>
           <button
             onClick={() => applyPreset('moderate')}
             className="px-3 py-1.5 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
           >
-            Morning Dew
+            {lang === 'mr' ? 'सकाळचे दव' : 'Morning dew'}
           </button>
           <button
             onClick={() => applyPreset('outbreak')}
             className="px-3 py-1.5 bg-white border border-red-300 text-red-700 rounded-md text-xs font-semibold hover:bg-red-50"
           >
-            Fungal Storm (72h Alert)
+            {lang === 'mr' ? 'बुरशीचे वादळ' : 'Fungal storm'}
           </button>
         </div>
       </div>
@@ -93,7 +93,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
         <div className="bg-white border border-borderline rounded-lg p-4">
           <div className="flex justify-between text-xs text-[#526058] mb-1">
-            <span>Canopy Temperature</span>
+            <span>{lang === 'mr' ? 'तापमान' : 'Temperature'}</span>
             <span className="tabular-mono text-[11px]">DHT22</span>
           </div>
           <div className="tabular-mono text-2xl font-bold mb-2.5">
@@ -110,16 +110,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             }
             className="w-full accent-[#134E3A] mb-1.5"
           />
-          <div className="flex justify-between tabular-mono text-[10.5px] text-[#526058]">
-            <span>10°C</span>
-            <span>Optimal: 20–28°C</span>
-            <span>42°C</span>
-          </div>
+          <p className="text-[11px] text-[#526058] leading-snug">
+            {lang === 'mr'
+              ? 'पिकातील तापमान. अनेक बुरशी २० ते २८°C मध्ये वेगाने वाढतात.'
+              : 'Temperature inside the crop. Many fungi grow best between 20 and 28°C.'}
+          </p>
         </div>
 
         <div className="bg-white border border-borderline rounded-lg p-4">
           <div className="flex justify-between text-xs text-[#526058] mb-1">
-            <span>Canopy Relative Humidity</span>
+            <span>{lang === 'mr' ? 'आर्द्रता' : 'Humidity'}</span>
             <span className="tabular-mono text-[11px]">RH %</span>
           </div>
           <div className="tabular-mono text-2xl font-bold mb-2.5">{telemetry.rh}%</div>
@@ -134,20 +134,22 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             }
             className="w-full accent-[#134E3A] mb-1.5"
           />
-          <div className="flex justify-between tabular-mono text-[10.5px] text-[#526058]">
-            <span>30%</span>
-            <span>Critical: &gt;85%</span>
-            <span>100%</span>
-          </div>
+          <p className="text-[11px] text-[#526058] leading-snug">
+            {lang === 'mr'
+              ? 'पिकातील आर्द्रता. ८५% पेक्षा जास्त झाल्यावर धोका सुरू होतो.'
+              : 'Humidity inside the crop. Above 85% is where trouble starts.'}
+          </p>
         </div>
 
         <div className="bg-white border border-borderline rounded-lg p-4">
           <div className="flex justify-between text-xs text-[#526058] mb-1">
-            <span>Leaf Wetness Duration</span>
-            <span className="tabular-mono text-[11px]">DEW HRS</span>
+            <span>{lang === 'mr' ? 'पानांवरील ओलावा' : 'Leaf wetness'}</span>
+            <span className="tabular-mono text-[11px]">
+              {lang === 'mr' ? 'दव तास' : 'DEW HRS'}
+            </span>
           </div>
           <div className="tabular-mono text-2xl font-bold mb-2.5">
-            {telemetry.wet.toFixed(1)} hrs
+            {telemetry.wet.toFixed(1)} {lang === 'mr' ? 'तास' : 'hrs'}
           </div>
           <input
             type="range"
@@ -160,16 +162,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             }
             className="w-full accent-[#134E3A] mb-1.5"
           />
-          <div className="flex justify-between tabular-mono text-[10.5px] text-[#526058]">
-            <span>0h</span>
-            <span>Trigger: &ge;6h</span>
-            <span>18h</span>
-          </div>
+          <p className="text-[11px] text-[#526058] leading-snug">
+            {lang === 'mr'
+              ? 'पाने किती तास ओली राहिली. ६ तास किंवा जास्त ही धोक्याची खूण आहे.'
+              : 'Hours the leaves stayed wet. Six hours or more is a warning sign.'}
+          </p>
         </div>
 
         <div className="bg-white border border-borderline rounded-lg p-4">
           <div className="flex justify-between text-xs text-[#526058] mb-1">
-            <span>Canopy Wind Speed</span>
+            <span>{lang === 'mr' ? 'वारा' : 'Wind'}</span>
             <span className="tabular-mono text-[11px]">ANEMO / API</span>
           </div>
           <div className="tabular-mono text-2xl font-bold mb-2.5">
@@ -186,11 +188,11 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             }
             className="w-full accent-[#134E3A] mb-1.5"
           />
-          <div className="flex justify-between tabular-mono text-[10.5px] text-[#526058]">
-            <span>0 km/h</span>
-            <span>Stagnant &lt;8</span>
-            <span>35 km/h</span>
-          </div>
+          <p className="text-[11px] text-[#526058] leading-snug">
+            {lang === 'mr'
+              ? 'पिकातील वारा. ८ km/h पेक्षा कमी शांत वारा आर्द्रता साठवून ठेवतो.'
+              : 'Wind in the crop. Still air, under 8 km/h, traps moisture.'}
+          </p>
         </div>
       </div>
 
@@ -203,16 +205,22 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       {/* Pathogen Evaluation Grid */}
       <div className="flex justify-between items-center mb-3.5">
         <h3 className="text-base font-bold">
-          Active Pathogen &amp; Pest Risk Evaluation ({lang === 'mr' ? crop.mr : crop.en})
+          {lang === 'mr'
+            ? `सध्या तुमच्या ${crop.mr} पिकावर कोणता धोका येऊ शकतो`
+            : `What could hit your ${crop.en} right now`}
         </h3>
         <span className="tabular-mono text-[11px] font-semibold uppercase text-[#526058]">
-          {rules.length} University Models Active
+          {lang === 'mr'
+            ? `${rules.length} रोग व किडींची तपासणी`
+            : `${rules.length} diseases and pests tracked`}
         </span>
       </div>
 
       {rules.length === 0 ? (
         <div className="bg-white border border-borderline rounded-lg p-6 text-xs text-[#526058]">
-          No disease rules registered for this crop yet. Switch to KVK Agronomy Admin to add rules.
+          {lang === 'mr'
+            ? 'या पिकासाठी अद्याप कोणतेही रोग नियम जोडलेले नाहीत. KVK तज्ज्ञांना नियम जोडण्यास सांगा.'
+            : 'We do not track any diseases for this crop yet. Ask your KVK expert to add some.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -281,25 +289,40 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                       </div>
                     </div>
                     <span className={`px-2 py-0.5 rounded tabular-mono text-[11px] font-bold ${badgeCls}`}>
-                      {evalRes.level} ({evalRes.score}%)
+                      {lang === 'mr' ? riskLabelMr : evalRes.level} ({evalRes.score}%)
                     </span>
                   </div>
 
-                  <div className="bg-stonebg border border-borderline rounded px-2.5 py-2 tabular-mono text-[11px] text-[#526058] mb-3">
-                    Threshold: {rule.tMin}–{rule.tMax}°C | RH &ge;{rule.rhMin}% | Dew &ge;{rule.wetMin}h | Lead: {rule.lead}
+                  <div className="bg-stonebg border border-borderline rounded px-2.5 py-2 text-xs text-[#141A17] mb-3">
+                    {lang === 'mr'
+                      ? evalRes.severity === 'high'
+                        ? 'आजच उपाय करा. पुढील २ ते ३ दिवसात प्रादुर्भाव होण्याची शक्यता आहे.'
+                        : evalRes.severity === 'medium'
+                        ? 'धोका वाढत आहे. फवारणीची तयारी ठेवा.'
+                        : 'सध्या शांतता आहे. फक्त लक्ष ठेवा.'
+                      : evalRes.severity === 'high'
+                      ? 'Act today. This can take hold within the next 2 to 3 days.'
+                      : evalRes.severity === 'medium'
+                      ? 'Conditions are building. Get your spray ready.'
+                      : 'Quiet for now. Keep an eye out.'}
                   </div>
                 </div>
 
                 <div className="border-t border-borderline pt-2.5 text-xs space-y-1.5">
                   <div>
-                    <strong>Organic / Biocontrol:</strong> {rule.organic}
+                    <strong>{lang === 'mr' ? 'सेंद्रिय उपाय:' : 'Organic option:'}</strong> {rule.organic}
                   </div>
                   <div>
-                    <strong>Preventive Contact:</strong> {rule.chemical}
+                    <strong>
+                      {lang === 'mr'
+                        ? 'रासायनिक पर्याय (प्रतिबंधात्मक):'
+                        : 'Chemical option (preventive contact):'}
+                    </strong>{' '}
+                    {rule.chemical}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-2">
                     <div className="tabular-mono text-[10.5px] uppercase text-[#526058]">
-                      Source: {rule.uni}
+                      {lang === 'mr' ? `नियम स्रोत: ${rule.uni}` : `Rule from ${rule.uni}`}
                     </div>
                     <ListenAdvisoryButton
                       lang={lang}

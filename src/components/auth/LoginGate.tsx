@@ -10,6 +10,7 @@ interface LoginGateProps {
 }
 
 export const LoginGate: React.FC<LoginGateProps> = ({
+  lang,
   onToggleLang,
   onBackLanding,
   onLoginSuccess
@@ -32,7 +33,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             onClick={onBackLanding}
             className="text-xs font-medium text-[#526058] hover:text-[#141A17]"
           >
-            &larr; Back to Overview
+            &larr; {lang === 'mr' ? 'मुख्य पानावर परत जा' : 'Back to Overview'}
           </button>
           <button
             onClick={onToggleLang}
@@ -47,16 +48,22 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             <Leaf className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-lg font-bold">Platform Access Gate</h2>
+            <h2 className="text-lg font-bold">
+              {lang === 'mr' ? 'निदान ॲग्रोमध्ये स्वागत आहे' : 'Welcome to NidanAgro'}
+            </h2>
             <p className="text-xs text-[#526058]">
-              Select an operational role to enter the NidanAgro workspace.
+              {lang === 'mr'
+                ? 'हा डेमो लॉगिन आहे. कोणताही तपशील चालेल.'
+                : 'This is a demo sign-in. Any details will work.'}
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold mb-1">Account Email</label>
+            <label className="block text-xs font-semibold mb-1">
+              {lang === 'mr' ? 'खाते ईमेल' : 'Account Email'}
+            </label>
             <input
               type="email"
               value={email}
@@ -66,7 +73,9 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Access Passkey</label>
+            <label className="block text-xs font-semibold mb-1">
+              {lang === 'mr' ? 'पासवर्ड' : 'Access Passkey'}
+            </label>
             <input
               type="password"
               value={password}
@@ -79,13 +88,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             type="submit"
             className="w-full py-2.5 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
           >
-            Sign In to Workspace
+            {lang === 'mr' ? 'आत प्रवेश करा' : 'Sign In to Workspace'}
           </button>
         </form>
 
         <div className="relative text-center my-5 border-t border-borderline">
           <span className="relative -top-2.5 bg-white px-2.5 tabular-mono text-[10.5px] text-[#526058]">
-            QUICK EVALUATOR ROLE ACCESS
+            {lang === 'mr' ? 'भूमिका निवडा' : 'CHOOSE A ROLE TO CONTINUE'}
           </span>
         </div>
 
@@ -96,13 +105,17 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             className="w-full text-left p-3 bg-stonebg border border-[#CBD2C5] hover:border-forest hover:bg-forest-soft rounded-md transition-colors"
           >
             <div className="flex justify-between items-center mb-1">
-              <strong className="text-xs">Farmer / FPO Field User</strong>
+              <strong className="text-xs">
+                {lang === 'mr' ? 'मी शेतकरी किंवा FPO सदस्य आहे' : 'I am a farmer or FPO member'}
+              </strong>
               <span className="px-1.5 py-0.5 bg-white border border-[#CBD2C5] rounded tabular-mono text-[10px] font-semibold">
-                FIELD ACCESS
+                {lang === 'mr' ? 'शेतकरी प्रवेश' : 'FIELD ACCESS'}
               </span>
             </div>
             <p className="text-[11.5px] text-[#526058]">
-              Command Center, 72h Forecaster, Spray Calculator &amp; WhatsApp Alerts
+              {lang === 'mr'
+                ? 'आज तुमच्या पिकात, पुढील ३ दिवस, फवारणी नियोजन आणि संदेश'
+                : 'Today in your crop, the next 3 days, spray planner & alerts'}
             </p>
           </button>
 
@@ -112,13 +125,17 @@ export const LoginGate: React.FC<LoginGateProps> = ({
             className="w-full text-left p-3 bg-stonebg border border-[#CBD2C5] hover:border-forest hover:bg-forest-soft rounded-md transition-colors"
           >
             <div className="flex justify-between items-center mb-1">
-              <strong className="text-xs">KVK Agronomy Admin</strong>
+              <strong className="text-xs">
+                {lang === 'mr' ? 'मी KVK तज्ज्ञ आहे' : 'I am a KVK expert'}
+              </strong>
               <span className="px-1.5 py-0.5 bg-forest text-white rounded tabular-mono text-[10px] font-semibold">
-                ADMIN + BUILDER
+                {lang === 'mr' ? 'तज्ज्ञ + नियम' : 'ADMIN + BUILDER'}
               </span>
             </div>
             <p className="text-[11.5px] text-[#526058]">
-              Full Field Access + Add New Crops &amp; Krishi Vidyapeeth Disease Rules
+              {lang === 'mr'
+                ? 'संपूर्ण प्रवेश + नवीन पिके व विद्यापीठ नियम जोडा'
+                : 'Full access + teach NidanAgro new crops & university rules'}
             </p>
           </button>
         </div>

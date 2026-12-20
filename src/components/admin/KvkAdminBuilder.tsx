@@ -3,12 +3,14 @@ import {
   CropProfile,
   DiseaseThresholdRule,
   DispatchLogEntry,
+  Language,
   UserRole
 } from '../../types/agronomy';
 import { computeOverallAccuracy, computeRuleAccuracy } from '../../utils/alertAccuracy';
 
 interface KvkAdminBuilderProps {
   role: UserRole;
+  lang: Language;
   onSwitchToAdmin: () => void;
   crops: CropProfile[];
   diseases: DiseaseThresholdRule[];
@@ -21,6 +23,7 @@ interface KvkAdminBuilderProps {
 
 export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
   role,
+  lang,
   onSwitchToAdmin,
   crops,
   diseases,
@@ -55,15 +58,19 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
     return (
       <div className="p-6 max-w-[1280px]">
         <div className="bg-white border border-borderline rounded-lg p-6">
-          <h3 className="text-base font-bold">KVK Agronomy Admin Access Required</h3>
+          <h3 className="text-base font-bold">
+            {lang === 'mr' ? 'KVK तज्ज्ञ प्रवेश आवश्यक आहे' : 'KVK Agronomy Admin Access Required'}
+          </h3>
           <p className="text-xs text-[#526058] mt-1">
-            You are currently signed in with a Farmer/FPO Field account. Switch to KVK Agronomy Admin to add new crops or Krishi Vidyapeeth epidemiological rules.
+            {lang === 'mr'
+              ? 'तुम्ही सध्या शेतकरी खात्यात आहात. नवीन पिके किंवा विद्यापीठ नियम जोडण्यासाठी KVK तज्ज्ञ मोडवर जा.'
+              : 'You are currently signed in with a Farmer/FPO Field account. Switch to KVK Agronomy Admin to add new crops or Krishi Vidyapeeth epidemiological rules.'}
           </p>
           <button
             onClick={onSwitchToAdmin}
             className="mt-4 px-4 py-2 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
           >
-            Switch to KVK Agronomy Admin
+            {lang === 'mr' ? 'KVK तज्ज्ञ मोडवर जा' : 'Switch to KVK Agronomy Admin'}
           </button>
         </div>
       </div>
@@ -119,39 +126,51 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
       <div className="bg-white border border-borderline rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="tabular-mono text-[11px] font-semibold uppercase text-[#526058]">
-            KVK Ground Truth Feedback Loop
+            {lang === 'mr' ? 'KVK प्रत्यक्ष पडताळणी' : 'KVK Ground Truth Feedback Loop'}
           </div>
-          <h3 className="text-base font-bold mt-0.5">Alert Accuracy &amp; Field Verification</h3>
+          <h3 className="text-base font-bold mt-0.5">
+            {lang === 'mr' ? 'संदेशांची अचूकता आणि पडताळणी' : 'Alert Accuracy & Field Verification'}
+          </h3>
           <p className="text-xs text-[#526058] mt-0.5">
-            Live precision calculated from farmer &amp; KVK officer verifications in the WhatsApp / SMS Alert Ledger
+            {lang === 'mr'
+              ? 'शेतकरी व KVK अधिकाऱ्यांनी दिलेल्या प्रतिसादावरून अचूकता मोजली जाते'
+              : 'Live precision calculated from farmer & KVK officer verifications in the WhatsApp / SMS Alert Ledger'}
           </p>
         </div>
 
         <div className="flex items-center gap-4 flex-wrap">
           <div className="px-4 py-2.5 bg-forest-soft border border-forest-border rounded-md">
             <div className="text-[11px] font-semibold uppercase text-[#526058]">
-              Alert Accuracy %
+              {lang === 'mr' ? 'अचूकता %' : 'Alert Accuracy %'}
             </div>
             <div className="tabular-mono text-xl font-bold text-forest">
               {overallAccuracy.accuracyPercent !== null
                 ? `${overallAccuracy.accuracyPercent}%`
+                : lang === 'mr'
+                ? 'अद्याप पडताळणी नाही'
                 : 'No verified alerts yet'}
             </div>
           </div>
 
           <div className="flex gap-3 text-xs">
             <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
-              <div className="text-[10.5px] uppercase text-[#526058]">Confirmed</div>
+              <div className="text-[10.5px] uppercase text-[#526058]">
+                {lang === 'mr' ? 'पुष्टी' : 'Confirmed'}
+              </div>
               <div className="tabular-mono font-bold text-forest">{overallAccuracy.confirmed}</div>
             </div>
             <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
-              <div className="text-[10.5px] uppercase text-[#526058]">False Alarm</div>
+              <div className="text-[10.5px] uppercase text-[#526058]">
+                {lang === 'mr' ? 'खोटी सूचना' : 'False Alarm'}
+              </div>
               <div className="tabular-mono font-bold text-red-700">
                 {overallAccuracy.falseAlarm}
               </div>
             </div>
             <div className="px-3 py-2 bg-stonebg border border-borderline rounded-md">
-              <div className="text-[10.5px] uppercase text-[#526058]">Pending</div>
+              <div className="text-[10.5px] uppercase text-[#526058]">
+                {lang === 'mr' ? 'प्रलंबित' : 'Pending'}
+              </div>
               <div className="tabular-mono font-bold text-[#141A17]">{overallAccuracy.pending}</div>
             </div>
           </div>
@@ -161,15 +180,19 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Form 1: Add Crop */}
         <div className="bg-white border border-borderline rounded-lg p-5">
-          <h3 className="text-base font-bold">1. Register New Plant / Crop Profile</h3>
+          <h3 className="text-base font-bold">{lang === 'mr' ? 'पीक जोडा' : 'Add a crop'}</h3>
           <p className="text-xs text-[#526058] mt-0.5">
-            Adds crop across Landing Page, Command Center &amp; Knowledge Base
+            {lang === 'mr'
+              ? 'मुख्य पान, डॅशबोर्ड आणि नियमांमध्ये नवीन पीक जोडते'
+              : 'Adds crop across the landing page, dashboard & rules'}
           </p>
 
           <form onSubmit={submitCrop} className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Crop Name (English) *</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === 'mr' ? 'पिकाचे नाव (इंग्रजी) *' : 'Crop Name (English) *'}
+                </label>
                 <input
                   type="text"
                   placeholder="e.g., Onion"
@@ -180,7 +203,9 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Crop Name (Marathi) *</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === 'mr' ? 'पिकाचे नाव (मराठी) *' : 'Crop Name (Marathi) *'}
+                </label>
                 <input
                   type="text"
                   placeholder="e.g., कांदा"
@@ -194,7 +219,9 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Botanical Name *</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === 'mr' ? 'शास्त्रीय नाव *' : 'Botanical Name *'}
+                </label>
                 <input
                   type="text"
                   placeholder="e.g., Allium cepa"
@@ -205,7 +232,9 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Category</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === 'mr' ? 'प्रकार' : 'Category'}
+                </label>
                 <select
                   value={cropCat}
                   onChange={(e) =>
@@ -221,7 +250,9 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Vulnerable Growth Stages</label>
+              <label className="block text-xs font-semibold mb-1">
+                {lang === 'mr' ? 'संवेदनशील वाढीचे टप्पे' : 'Vulnerable Growth Stages'}
+              </label>
               <input
                 type="text"
                 value={cropStages}
@@ -235,16 +266,20 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
               type="submit"
               className="w-full py-2.5 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
             >
-              Save &amp; Publish Crop
+              {lang === 'mr' ? 'पीक जतन करा' : 'Save crop'}
             </button>
           </form>
         </div>
 
         {/* Form 2: Add Disease Threshold */}
         <div className="bg-white border border-borderline rounded-lg p-5">
-          <h3 className="text-base font-bold">2. Add Krishi Vidyapeeth Disease / Pest Rule</h3>
+          <h3 className="text-base font-bold">
+            {lang === 'mr' ? 'रोग किंवा किडीचा नियम जोडा' : 'Add a disease or pest rule'}
+          </h3>
           <p className="text-xs text-[#526058] mt-0.5">
-            Define microclimatic incubation thresholds for predictive alerting
+            {lang === 'mr'
+              ? 'पूर्वसूचना संदेशांसाठी हवामान मर्यादा ठरवा'
+              : 'Define weather thresholds for early-warning alerts'}
           </p>
 
           <form onSubmit={submitDisease} className="mt-4 space-y-3">
@@ -407,7 +442,7 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
               type="submit"
               className="w-full py-2.5 bg-forest text-white rounded-md text-xs font-semibold hover:bg-forest-hover"
             >
-              Add Rule to Predictive Engine
+              {lang === 'mr' ? 'नियम जोडा' : 'Add rule'}
             </button>
           </form>
         </div>
@@ -417,13 +452,15 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
       <div className="bg-white border border-borderline rounded-lg p-5">
         <div className="flex justify-between items-center mb-3">
           <h3 className="text-base font-bold">
-            Active Digitized Crop-Pathogen Models ({diseases.length})
+            {lang === 'mr'
+              ? `सक्रिय पीक व रोग नियम (${diseases.length})`
+              : `Active Digitized Crop-Pathogen Models (${diseases.length})`}
           </h3>
           <button
             onClick={onResetDefaults}
             className="px-3 py-1.5 bg-white border border-[#CBD2C5] rounded-md text-xs font-semibold hover:bg-stonesubtle"
           >
-            Reset to Default KVK Dataset
+            {lang === 'mr' ? 'सुरुवातीच्या नियमांवर परत जा' : 'Go back to the starting rules'}
           </button>
         </div>
 
@@ -431,12 +468,12 @@ export const KvkAdminBuilder: React.FC<KvkAdminBuilderProps> = ({
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
               <tr className="bg-stonesubtle border-b border-[#CBD2C5] text-[11px] uppercase text-[#526058]">
-                <th className="py-2.5 px-3">Crop</th>
-                <th className="py-2.5 px-3">Disease / Pest</th>
-                <th className="py-2.5 px-3">Thresholds</th>
-                <th className="py-2.5 px-3">Ground Truth Accuracy</th>
-                <th className="py-2.5 px-3">Source</th>
-                <th className="py-2.5 px-3">Action</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'पीक' : 'Crop'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'रोग / कीड' : 'Disease / Pest'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'मर्यादा' : 'Thresholds'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'प्रत्यक्ष अचूकता' : 'Ground Truth Accuracy'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'स्रोत' : 'Source'}</th>
+                <th className="py-2.5 px-3">{lang === 'mr' ? 'कृती' : 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-borderline">
